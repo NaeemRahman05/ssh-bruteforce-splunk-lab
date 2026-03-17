@@ -1,0 +1,48 @@
+<form version="1.1" theme="light">
+  <label>SSH Brute-Force Monitoring</label>
+  <description>Track failed SSH logins and detect burst activity by source IP.</description>
+  <fieldset submitButton="false">
+    <input type="time" token="timepicker">
+      <label>Time Range</label>
+      <default>
+        <earliest>-24h@h</earliest>
+        <latest>now</latest>
+      </default>
+    </input>
+  </fieldset>
+  <row>
+    <panel>
+      <title>Failed SSH Attempts Over Time</title>
+      <chart>
+        <search>
+          <query>index=linux_secure sourcetype=linux_secure process=sshd "Failed password" | timechart span=5m count as failed_attempts</query>
+          <earliest>$timepicker.earliest$</earliest>
+          <latest>$timepicker.latest$</latest>
+        </search>
+        <option name="charting.chart">line</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <title>Top Source IPs by Failed Attempts</title>
+      <table>
+        <search>
+          <query>index=linux_secure sourcetype=linux_secure process=sshd "Failed password" | rex field=_raw "from (?&lt;src_ip&gt;\d+\.\d+\.\d+\.\d+)" | stats count as failed_attempts by src_ip | sort - failed_attempts | head 10</query>
+          <earliest>$timepicker.earliest$</earliest>
+          <latest>$timepicker.latest$</latest>
+        </search>
+      </table>
+    </panel>
+    <panel>
+      <title>Potential Brute-Force (Threshold &gt;10 in 5m)</title>
+      <table>
+        <search>
+          <query>index=linux_secure sourcetype=linux_secure process=sshd "Failed password" | rex field=_raw "for (invalid user )?(?&lt;user&gt;\S+)" | rex field=_raw "from (?&lt;src_ip&gt;\d+\.\d+\.\d+\.\d+)" | bucket _time span=5m | stats count as failed_attempts values(user) as targeted_users by _time, src_ip | where failed_attempts &gt; 10 | sort - failed_attempts</query>
+          <earliest>$timepicker.earliest$</earliest>
+          <latest>$timepicker.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+</form>

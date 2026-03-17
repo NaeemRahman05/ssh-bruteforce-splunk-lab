@@ -1,0 +1,6 @@
+Smoke test started at 2026-03-17T16:20:20Z
+[1/4] Python version
+[2/4] Unit tests
+[3/4] Validation run
+[4/4] Sample data generation + re-validate
+Smoke test completed successfully at 2026-03-17T16:20:20Z
